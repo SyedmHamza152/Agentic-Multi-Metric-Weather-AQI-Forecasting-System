@@ -32,3 +32,4 @@ timestamp_utc,city,latitude,longitude,temperature_c,humidity_pct,wind_speed_ms,w
 2026-12-08T16:24:56Z,Lahore,31.5204,74.3587,14.99,72.0,0.0,0.0,0.0,,1016.0,40.0,smoke,openweather_current,2026-12-08T16:33:45Z
 2026-12-09T02:30:32Z,Lahore,31.5204,74.3587,9.99,81.0,1.54,280.0,0.0,,1017.0,20.0,mist,openweather_current,2026-12-09T02:30:32Z
 2026-12-09T16:25:21Z,Lahore,31.5204,74.3587,16.99,55.0,1.03,300.0,0.0,,1016.0,75.0,light rain,openweather_current,2026-12-09T16:25:21Z
+2026-12-10T06:47:06Z,Lahore,31.5204,74.3587,12.99,88.0,3.09,80.0,0.0,,1017.0,100.0,moderate rain,openweather_current,2026-12-10T06:47:06Z
