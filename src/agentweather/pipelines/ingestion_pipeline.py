@@ -26,6 +26,8 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Callable, List, Optional, Sequence
 
+import pandas as pd
+
 from agentweather.config.settings import Settings, load_settings
 from agentweather.ingestion.aqicn_client import AQICNClient
 from agentweather.ingestion.openmeteo_client import OpenMeteoClient
@@ -82,7 +84,7 @@ def _openaq_client(settings: Settings) -> OpenAQClient:
 
 
 def _openmeteo_client(settings: Settings) -> OpenMeteoClient:
-    return OpenMeteoClient(settings.city, settings.openmeteo)
+    return OpenMeteoClient(settings.openmeteo, settings.city)
 
 
 def run_current(settings: Settings, store: DataStore) -> List[JobResult]:
@@ -114,6 +116,7 @@ def run_historical(
     store: DataStore,
     days: int,
     include_weather_history: bool = False,
+    include_openmeteo: bool = False,
     step_hours: int = 6,
     max_calls: int = 100,
 ) -> List[JobResult]:
@@ -129,15 +132,24 @@ def run_historical(
         df = _openaq_client(settings).fetch_history(start, end)
         return store.save(OPENAQ_AIR.name, df, OPENAQ_AIR.key_columns)
 
-    def openmeteo_weather_history() -> int:
-        df = _openmeteo_client(settings).fetch_history(start, end)
-        return store.save(OPENMETEO_WEATHER.name, df, OPENMETEO_WEATHER.key_columns)
-
     jobs = [
         ("openweather_air_history", ow_air_history),
         ("openaq_air_history", openaq_history),
-        ("openmeteo_weather_history", openmeteo_weather_history),
     ]
+
+    if include_openmeteo:
+        def openmeteo_weather() -> int:
+            client = _openmeteo_client(settings)
+            frames = []
+            archive = client.fetch_history(start, end)   # deep history (lags ~5 days)
+            if not archive.empty:
+                frames.append(archive)
+            frames.append(client.fetch_recent(past_days=min(days, 92)))  # recent hours + rain_probability
+            df = pd.concat(frames, ignore_index=True).drop_duplicates(
+                subset=["timestamp_utc"], keep="last")
+            return store.save(OPENMETEO_WEATHER.name, df, OPENMETEO_WEATHER.key_columns)
+
+        jobs.append(("openmeteo_weather_history", openmeteo_weather))
 
     if include_weather_history:
         def weather_history() -> int:
@@ -175,6 +187,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     )
     parser.add_argument("--step-hours", type=int, default=6, help="hours between timemachine samples")
     parser.add_argument("--max-calls", type=int, default=100, help="maximum timemachine API calls")
+    parser.add_argument(
+        "--include-openmeteo", action="store_true",
+        help="historical mode: also fetch hourly weather from Open-Meteo (free, no key)",
+    )
     args = parser.parse_args(argv)
 
     settings = load_settings()
@@ -186,7 +202,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         results = run_current(settings, store)
     else:
         results = run_historical(
-            settings, store, args.days, args.include_weather_history, args.step_hours, args.max_calls
+            settings, store, args.days, args.include_weather_history,
+            args.include_openmeteo, args.step_hours, args.max_calls
         )
     return _summarize(results)
 

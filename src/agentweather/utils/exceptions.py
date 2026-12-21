@@ -27,3 +27,19 @@ class FeatureUnavailableError(APIError):
 
 class DataValidationError(AgentWeatherError):
     """The API answered, but the data is missing, malformed or unusable."""
+
+
+class SchemaError(DataValidationError):
+    """A DataFrame does not match the schema of the feature group it is being written to."""
+
+
+class StorageError(AgentWeatherError):
+    """A storage backend (for example Hopsworks) could not complete an operation."""
+
+
+class HopsworksConnectionError(StorageError):
+    """Could not log in to Hopsworks (bad key, no network, wrong host or project)."""
+
+
+class PolicyError(AgentWeatherError):
+    """An action is blocked on purpose (for example archiving AQICN data without permission)."""

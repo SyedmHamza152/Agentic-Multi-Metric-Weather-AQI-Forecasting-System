@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
 import pytest
 
@@ -10,7 +10,14 @@ from agentweather.utils.exceptions import DataValidationError
 
 @pytest.fixture
 def om_config():
-    return OpenMeteoConfig("https://archive-api.open-meteo.com", 30, 3, 92)
+    return OpenMeteoConfig(
+        base_url="https://api.open-meteo.com/v1/forecast",
+        archive_base_url="https://archive-api.open-meteo.com",
+        timeout_seconds=30,
+        max_retries=3,
+        past_days=30,
+        chunk_days=92,
+    )
 
 
 @pytest.fixture
@@ -48,26 +55,27 @@ def test_parse_archive_rejects_bad_payload(city):
         parse_archive({"unexpected": True}, city)
 
 
-def test_fetch_history_uses_utc_and_units(city, om_config, fakes, om_payload):
+def test_fetch_history_uses_archive_endpoint(city, om_config, fakes, om_payload):
     session = fakes.Session([fakes.Response(200, om_payload)])
-    df = OpenMeteoClient(city, om_config, session).fetch_history(
+    df = OpenMeteoClient(om_config, city, session).fetch_history(
         datetime(2026, 12, 1, tzinfo=timezone.utc),
         datetime(2026, 12, 2, tzinfo=timezone.utc),
     )
-    params = session.calls[0]["params"]
+    call = session.calls[0]
+    assert "archive-api.open-meteo.com" in call["url"]
+    params = call["params"]
     assert params["timezone"] == "UTC"
     assert params["wind_speed_unit"] == "ms"
     assert params["start_date"] == "2026-12-01"
     assert params["end_date"] == "2026-12-02"
     assert len(df) == 2
-    # validate_dataframe already ran inside fetch_history; schema columns are complete
     assert list(df.columns) == list(OPENMETEO_WEATHER.columns)
 
 
 def test_fetch_history_end_before_start_is_an_error(city, om_config, fakes):
     session = fakes.Session([])
     with pytest.raises(DataValidationError):
-        OpenMeteoClient(city, om_config, session).fetch_history(
+        OpenMeteoClient(om_config, city, session).fetch_history(
             datetime(2026, 12, 2, tzinfo=timezone.utc),
             datetime(2026, 12, 1, tzinfo=timezone.utc),
         )

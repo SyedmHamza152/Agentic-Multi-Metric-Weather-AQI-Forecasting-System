@@ -11,9 +11,10 @@ def get_store(settings: Settings) -> DataStore:
     if backend == "csv":
         return CSVStore(settings.storage.raw_dir)
     if backend == "hopsworks":
-        raise NotImplementedError(
-            "The Hopsworks store is added in a later phase. Use backend: csv for now."
-        )
+        from agentweather.store.hopsworks_store import HopsworksStore  # lazy: CSV users need no hopsworks package
+        # AQICN datasets cannot be archived in Hopsworks, so they stay in the CSV store.
+        return HopsworksStore(settings.hopsworks, settings.hopsworks_api_key,
+                              fallback=CSVStore(settings.storage.raw_dir))
     raise ConfigError(f"Unknown storage backend '{backend}' (use 'csv' or 'hopsworks')")
 
 

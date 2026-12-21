@@ -45,8 +45,9 @@ jobs:
           LOG_LEVEL: INFO
         # OpenAQ only exposes historical measurements, so we re-fetch the last
         # few days every hour; the store deduplicates, so this just tops up
-        # each station's latest data. OpenWeather air history is refreshed too.
-        run: python -m agentweather.pipelines.ingestion_pipeline --mode historical --days 3
+        # each station's latest data. OpenWeather air history is refreshed too, and Open-Meteo
+        # supplies the hourly weather history the models need (free, no key).
+        run: python -m agentweather.pipelines.ingestion_pipeline --mode historical --days 3 --include-openmeteo
 
       - name: Commit updated CSVs
         # always(): a failing source (e.g. OpenWeather history 504s) must not

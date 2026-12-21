@@ -204,6 +204,21 @@ def aqi_from_subindices(sub_indices: Mapping[str, float]) -> Tuple[Optional[int]
     return min(500, int(round(best))), best_pollutant
 
 
+def averaged_to_subindex(pollutant: str, averaged_ugm3: pd.Series) -> pd.Series:
+    """Sub-index for a series that is ALREADY averaged for the pollutant (µg/m³ in).
+
+    Used with NowCast values or custom averaging windows. Missing stays missing.
+    """
+    epa = averaged_ugm3.map(lambda v: _to_epa_units(pollutant, v) if pd.notna(v) else np.nan)
+    truncated = epa.map(lambda v: _truncate(v, TRUNCATE_DECIMALS[pollutant]) if pd.notna(v) else np.nan)
+
+    out = pd.Series(np.nan, index=averaged_ugm3.index, dtype=float)
+    for c_low, c_high, i_low, i_high in BREAKPOINTS[pollutant]:
+        mask = (truncated >= c_low) & (truncated <= c_high)
+        out = out.mask(mask, (i_high - i_low) / (c_high - c_low) * (truncated - c_low) + i_low)
+    return out.mask(truncated > BREAKPOINTS[pollutant][-1][1], 500.0)
+
+
 def _sub_index_series(pollutant: str, hourly_ugm3: pd.Series) -> pd.Series:
     """Vectorized sub-index for an hourly µg/m³ series (values already averaged)."""
     window = AVERAGING_HOURS[pollutant]
@@ -212,15 +227,7 @@ def _sub_index_series(pollutant: str, hourly_ugm3: pd.Series) -> pd.Series:
         averaged = hourly_ugm3.rolling(window, min_periods=min_periods).mean()
     else:
         averaged = hourly_ugm3
-    epa = averaged.map(lambda v: _to_epa_units(pollutant, v) if pd.notna(v) else np.nan)
-    truncated = epa.map(lambda v: _truncate(v, TRUNCATE_DECIMALS[pollutant]) if pd.notna(v) else np.nan)
-
-    out = pd.Series(np.nan, index=hourly_ugm3.index, dtype=float)
-    for c_low, c_high, i_low, i_high in BREAKPOINTS[pollutant]:
-        mask = (truncated >= c_low) & (truncated <= c_high)
-        out = out.mask(mask, (i_high - i_low) / (c_high - c_low) * (truncated - c_low) + i_low)
-    out = out.mask(truncated > BREAKPOINTS[pollutant][-1][1], 500.0)
-    return out
+    return averaged_to_subindex(pollutant, averaged)
 
 
 def add_us_aqi(df: pd.DataFrame, pollutants: Tuple[str, ...] = AQI_POLLUTANTS) -> pd.DataFrame:

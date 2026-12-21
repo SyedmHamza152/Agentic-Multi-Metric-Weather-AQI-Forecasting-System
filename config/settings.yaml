@@ -9,7 +9,7 @@ city:
 
 openweather:
   base_url: https://api.openweathermap.org
-  timeout_seconds: 60
+  timeout_seconds: 10
   max_retries: 3
   units: metric          # metric = Celsius, m/s
   use_onecall: true      # needed for UV index (One Call 3.0 subscription)
@@ -23,20 +23,14 @@ aqicn:
 openaq:                  # OpenAQ v3: historical air quality measurements
   base_url: https://api.openaq.org/v3
   timeout_seconds: 30
-  max_retries: 6
+  max_retries: 3
   search_radius_m: 25000 # how far from the city to look for monitoring locations (API max)
   page_limit: 1000       # measurements per API page (API max)
   chunk_days: 31         # fetch measurements in ~monthly chunks
   max_locations: 3       # keep the best-covered stations near the city
 
-openmeteo:               # Open-Meteo archive: free historical weather reanalysis, no API key
-  base_url: https://archive-api.open-meteo.com
-  timeout_seconds: 60
-  max_retries: 3
-  chunk_days: 92         # fetch history in ~quarterly chunks
-
 storage:
-  backend: csv           # "csv" now, "hopsworks" in a later phase
+  backend: csv           # "csv" or "hopsworks" (Hopsworks needs HOPSWORKS_API_KEY in .env)
   raw_dir: data/raw
   processed_dir: data/processed
 
@@ -49,3 +43,111 @@ targets:                 # the six metrics we will forecast
   - wind
 
 log_level: INFO
+
+# ---------------- Phase 2 ----------------
+# Timestamps: stored and joined in UTC; shown to people (and used for calendar
+# features like hour-of-day) in Asia/Karachi (UTC+5, no daylight saving).
+
+hopsworks:               # the API key is NOT here: set HOPSWORKS_API_KEY in .env
+  project: Forecasting_System
+  host: eu-west.cloud.hopsworks.ai
+  port: 443
+  feature_group_version: 1
+  max_retries: 3
+  retry_wait_seconds: 2
+
+openmeteo:               # optional hourly weather history, no API key needed
+  base_url: https://api.open-meteo.com/v1/forecast
+  archive_base_url: https://archive-api.open-meteo.com   # ERA5 reanalysis, for deep backfills
+  timeout_seconds: 30
+  max_retries: 3
+  past_days: 30
+  chunk_days: 92         # archive fetches are split into ~quarterly chunks
+
+cleaning:
+  max_interpolation_gap_hours: 3     # longer gaps stay missing, never invented
+  air_source_priority: [openaq, openweather]
+  air_fallback_to_secondary: false   # true = fill hours missing in the first source from the next one
+  weather_source_priority: [openmeteo, openweather]
+  weather_fallback_to_secondary: false
+
+forecast:
+  horizon_hours: 24
+  metrics: [aqi, temperature, precipitation, rain_probability, humidity, uv_index, wind_speed, wind_direction]
+  lag_hours: [1, 3, 6, 12, 24]
+  rolling_hours: [3, 6, 12, 24]
+  rolling_extrema_hours: [6, 24]
+  rate_of_change_hours: [1, 3]
+  rolling_min_fraction: 0.5
+  weekend_days: [5, 6]               # Monday=0 ... Sunday=6 (Saturday, Sunday)
+  rain_threshold_mm: 0.1             # precipitation >= this counts as "rain happened"
+  display_timezone: Asia/Karachi
+
+# ---------------- Phase 3 ----------------
+training:
+  train_frac: 0.70
+  val_frac: 0.15                 # remaining 15 % is the test set
+  gap_hours: 24                  # purge between train/val/test so 24 h-ahead targets cannot overlap
+  min_train_rows: 168            # fewer complete rows -> metric reported as insufficient_data
+  min_val_rows: 48
+  min_test_rows: 24
+  cv_splits: 3                   # walk-forward folds inside the training period
+  random_seed: 42
+  families: [ridge, random_forest, sarimax, lstm]
+  baseline_margin: 0.0           # must beat the "same hour yesterday" baseline on validation
+  replace_margin: 0.05           # challenger must beat the registered model by 5 %
+  rain_threshold: 0.5
+  ridge_alphas: [0.1, 1, 10, 100, 1000, 10000]
+  rf_n_estimators: 200
+  rf_max_depth: [6, 12]
+  rf_min_samples_leaf: [3, 10]
+  sarimax_order: [1, 0, 1]
+  sarimax_seasonal_order: [1, 0, 0, 24]
+  lstm_seq_len: 24
+  lstm_hidden: 32
+  lstm_dropout: 0.2
+  lstm_weight_decay: 0.0001
+  lstm_lr: 0.001
+  lstm_epochs: 100
+  lstm_patience: 10
+  lstm_batch_size: 32
+  lstm_es_frac: 0.15
+  registry_backend: local        # local | hopsworks
+  registry_dir: models/registry
+  report_dir: reports
+  max_feature_age_hours: 3
+
+# ---------------- Phase 4 ----------------
+llm:                             # key: GROQ_API_KEY in .env (never here)
+  enabled: true
+  base_url: https://api.groq.com/openai/v1
+  model: llama-3.3-70b-versatile # change here if Groq retires the model
+  timeout_seconds: 20
+  max_retries: 2
+  backoff_seconds: 1.5
+  max_retry_after_seconds: 30
+  temperature: 0.2
+  max_tokens: 700
+
+agents:
+  ledger_path: data/ledger/forecast_ledger.db
+  alert_rules_path: config/alert_rules.yaml
+  daily_report_hour_local: 7     # Asia/Karachi
+  report_cooldown_hours: 6       # minimum gap between alert-triggered report updates
+  significant_severity: high     # this severity or worse triggers an updated report
+  max_retries: 2                 # for transient failures only
+  retry_wait_seconds: 2
+  llm_explain_alerts: false      # alerts are explained by templates; set true to let the LLM rephrase them
+  refresh_features: true         # rebuild processed features from raw data at the start of each run
+  drift:
+    live_window_hours: 72
+    min_live_rows: 24
+    min_reference_rows: 100
+    bins: 10
+    psi_threshold: 0.25
+    feature_breach_fraction: 0.20
+    error_window_hours: 168
+    min_error_pairs: 48
+    error_ratio_threshold: 1.5
+    trend_increase_ratio: 1.2
+    request_retraining_on: [model, data]

@@ -91,13 +91,13 @@ def test_current_air_pollution(city, ow_config, fakes, ow_air_payload):
 
 
 def test_air_history_is_fetched_in_chunks(city, ow_config, fakes, ow_air_payload):
-    # 65 days -> 3 requests of at most 30 days
-    session = fakes.Session([fakes.Response(200, ow_air_payload) for _ in range(3)])
+    # 65 days -> 10 requests of at most 7 days
+    session = fakes.Session([fakes.Response(200, ow_air_payload) for _ in range(10)])
     end = datetime.now(timezone.utc)
     OpenWeatherClient("KEY", city, ow_config, session).fetch_air_pollution_history(
         end - timedelta(days=65), end
     )
-    assert len(session.calls) == 3
+    assert len(session.calls) == 10
 
 
 def test_timemachine_auth_error_becomes_feature_unavailable(city, ow_config, fakes):

@@ -47,17 +47,6 @@ OPENWEATHER_WEATHER = DatasetSpec(
     time_columns={"timestamp_utc": ISO_FMT, "ingested_at_utc": ISO_FMT},
 )
 
-# ---- Open-Meteo archive: historical weather reanalysis. Same columns as
-# OPENWEATHER_WEATHER; "source" records where each row came from. ----
-OPENMETEO_WEATHER = DatasetSpec(
-    name="openmeteo_weather",
-    columns=OPENWEATHER_WEATHER.columns,
-    critical=OPENWEATHER_WEATHER.critical,
-    key_columns=OPENWEATHER_WEATHER.key_columns,
-    ranges=OPENWEATHER_WEATHER.ranges,
-    time_columns=OPENWEATHER_WEATHER.time_columns,
-)
-
 # ---- OpenWeather: air pollution (current and history). ow_aqi is a 1-5 scale, not the US AQI. ----
 OPENWEATHER_AIR = DatasetSpec(
     name="openweather_air",
@@ -140,4 +129,24 @@ AQICN_FORECAST = DatasetSpec(
         "forecast_date": DATE_FMT,
         "ingested_at_utc": ISO_FMT,
     },
+)
+
+# ---- Open-Meteo: hourly weather observations for the past hours (Phase 2, optional, no API key).
+# Same columns as openweather_weather, plus rain_probability. Future hours (model forecasts) are never stored. ----
+OPENMETEO_WEATHER = DatasetSpec(
+    name="openmeteo_weather",
+    columns=(
+        "timestamp_utc", "city", "latitude", "longitude",
+        "temperature_c", "humidity_pct", "wind_speed_ms", "wind_deg",
+        "precipitation_mm", "rain_probability", "uv_index", "pressure_hpa", "cloud_pct",
+        "weather_description", "source", "ingested_at_utc",
+    ),
+    critical=("timestamp_utc", "temperature_c"),
+    key_columns=("timestamp_utc", "city"),
+    ranges={
+        "temperature_c": (-50, 60), "humidity_pct": (0, 100), "wind_speed_ms": (0, 120),
+        "wind_deg": (0, 360), "precipitation_mm": (0, 500), "rain_probability": (0, 100),
+        "uv_index": (0, 20), "pressure_hpa": (850, 1100), "cloud_pct": (0, 100),
+    },
+    time_columns={"timestamp_utc": ISO_FMT, "ingested_at_utc": ISO_FMT},
 )
