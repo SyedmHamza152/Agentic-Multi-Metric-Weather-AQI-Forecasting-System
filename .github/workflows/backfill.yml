@@ -1,0 +1,58 @@
+name: Weekly backfill
+
+# Runs a wider historical pull once a week. This tops up OpenAQ station data
+# and, importantly, fills the ~5-day publication lag of the Open-Meteo archive
+# (its most recent days only become available a few days later). The hourly
+# workflow only re-fetches the last 3 days, which is not enough to reach back
+# into the archive's newly published window.
+
+on:
+  schedule:
+    - cron: "23 4 * * 0"   # Sundays at 04:23 UTC
+  workflow_dispatch: {}    # allow manual runs from the Actions tab
+
+permissions:
+  contents: write
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -e .
+
+      - name: Run ingestion (historical mode)
+        env:
+          OPENWEATHER_API_KEY: ${{ secrets.OPENWEATHER_API_KEY }}
+          AQICN_API_TOKEN: ${{ secrets.AQICN_API_TOKEN }}
+          OPENAQ_API_KEY: ${{ secrets.OPENAQ_API_KEY }}
+          LOG_LEVEL: INFO
+        # 12 days reaches past the Open-Meteo ~5-day lag; the store
+        # deduplicates, so re-fetching overlapping days is harmless.
+        # OpenWeather air history may still 504 while their endpoint is down;
+        # that job fails independently and does not block the others.
+        run: python -m agentweather.pipelines.ingestion_pipeline --mode historical --days 12
+
+      - name: Commit updated CSVs
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f data/raw/*.csv
+          if git diff --cached --quiet; then
+            echo "No new data to commit"
+          else
+            git commit -m "data: weekly backfill $(date -u +%Y-%m-%dT%H:%MZ)"
+            git pull --rebase origin main
+            git push
+          fi

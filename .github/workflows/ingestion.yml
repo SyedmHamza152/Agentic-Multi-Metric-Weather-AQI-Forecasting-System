@@ -49,6 +49,9 @@ jobs:
         run: python -m agentweather.pipelines.ingestion_pipeline --mode historical --days 3
 
       - name: Commit updated CSVs
+        # always(): a failing source (e.g. OpenWeather history 504s) must not
+        # block committing the data the other sources did manage to fetch.
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

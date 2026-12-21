@@ -58,6 +58,14 @@ class OpenAQConfig:
 
 
 @dataclass(frozen=True)
+class OpenMeteoConfig:
+    base_url: str
+    timeout_seconds: float
+    max_retries: int
+    chunk_days: int
+
+
+@dataclass(frozen=True)
 class StorageConfig:
     backend: str
     raw_dir: Path
@@ -71,6 +79,7 @@ class Settings:
     openweather: OpenWeatherConfig
     aqicn: AQICNConfig
     openaq: OpenAQConfig
+    openmeteo: OpenMeteoConfig
     storage: StorageConfig
     targets: Tuple[str, ...]
     log_level: str
@@ -128,6 +137,7 @@ def load_settings(
         ow_raw = _section(raw, "openweather")
         aq_raw = _section(raw, "aqicn")
         oa_raw = _section(raw, "openaq")
+        om_raw = _section(raw, "openmeteo")
         st_raw = _section(raw, "storage")
 
         city = CityConfig(
@@ -165,6 +175,12 @@ def load_settings(
                 page_limit=int(oa_raw.get("page_limit", 1000)),
                 chunk_days=int(oa_raw.get("chunk_days", 31)),
                 max_locations=int(oa_raw.get("max_locations", 3)),
+            ),
+            openmeteo=OpenMeteoConfig(
+                base_url=str(om_raw["base_url"]),
+                timeout_seconds=float(om_raw.get("timeout_seconds", 30)),
+                max_retries=int(om_raw.get("max_retries", 3)),
+                chunk_days=int(om_raw.get("chunk_days", 92)),
             ),
             storage=StorageConfig(
                 backend=str(st_raw.get("backend", "csv")).lower(),

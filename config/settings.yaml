@@ -9,7 +9,7 @@ city:
 
 openweather:
   base_url: https://api.openweathermap.org
-  timeout_seconds: 10
+  timeout_seconds: 60
   max_retries: 3
   units: metric          # metric = Celsius, m/s
   use_onecall: true      # needed for UV index (One Call 3.0 subscription)
@@ -23,11 +23,17 @@ aqicn:
 openaq:                  # OpenAQ v3: historical air quality measurements
   base_url: https://api.openaq.org/v3
   timeout_seconds: 30
-  max_retries: 3
+  max_retries: 6
   search_radius_m: 25000 # how far from the city to look for monitoring locations (API max)
   page_limit: 1000       # measurements per API page (API max)
   chunk_days: 31         # fetch measurements in ~monthly chunks
   max_locations: 3       # keep the best-covered stations near the city
+
+openmeteo:               # Open-Meteo archive: free historical weather reanalysis, no API key
+  base_url: https://archive-api.open-meteo.com
+  timeout_seconds: 60
+  max_retries: 3
+  chunk_days: 92         # fetch history in ~quarterly chunks
 
 storage:
   backend: csv           # "csv" now, "hopsworks" in a later phase

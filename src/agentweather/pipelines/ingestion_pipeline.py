@@ -12,6 +12,7 @@ Historical mode collects, per source:
     and US AQI (0-500) — coverage depends on what the stations actually report
   - OpenWeather weather "timemachine" history (One Call 3.0 subscription,
     one API call per timestamp, so long ranges need many days of quota)
+  - Open-Meteo archive weather history (free reanalysis, no API key)
 
 Each source runs as its own job. If one fails (for example AQICN is down), the others still
 run and save their data. The exit code is 0 only if every job succeeded, so a GitHub Actions
@@ -27,12 +28,14 @@ from typing import Callable, List, Optional, Sequence
 
 from agentweather.config.settings import Settings, load_settings
 from agentweather.ingestion.aqicn_client import AQICNClient
+from agentweather.ingestion.openmeteo_client import OpenMeteoClient
 from agentweather.ingestion.openaq_client import OpenAQClient
 from agentweather.ingestion.openweather_client import OpenWeatherClient
 from agentweather.ingestion.schemas import (
     AQICN_AIR,
     AQICN_FORECAST,
     OPENAQ_AIR,
+    OPENMETEO_WEATHER,
     OPENWEATHER_AIR,
     OPENWEATHER_WEATHER,
 )
@@ -76,6 +79,10 @@ def _aqicn_client(settings: Settings) -> AQICNClient:
 
 def _openaq_client(settings: Settings) -> OpenAQClient:
     return OpenAQClient(settings.require_openaq_key(), settings.city, settings.openaq)
+
+
+def _openmeteo_client(settings: Settings) -> OpenMeteoClient:
+    return OpenMeteoClient(settings.city, settings.openmeteo)
 
 
 def run_current(settings: Settings, store: DataStore) -> List[JobResult]:
@@ -122,9 +129,14 @@ def run_historical(
         df = _openaq_client(settings).fetch_history(start, end)
         return store.save(OPENAQ_AIR.name, df, OPENAQ_AIR.key_columns)
 
+    def openmeteo_weather_history() -> int:
+        df = _openmeteo_client(settings).fetch_history(start, end)
+        return store.save(OPENMETEO_WEATHER.name, df, OPENMETEO_WEATHER.key_columns)
+
     jobs = [
         ("openweather_air_history", ow_air_history),
         ("openaq_air_history", openaq_history),
+        ("openmeteo_weather_history", openmeteo_weather_history),
     ]
 
     if include_weather_history:

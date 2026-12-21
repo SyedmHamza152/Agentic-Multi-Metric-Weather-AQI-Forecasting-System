@@ -47,6 +47,17 @@ OPENWEATHER_WEATHER = DatasetSpec(
     time_columns={"timestamp_utc": ISO_FMT, "ingested_at_utc": ISO_FMT},
 )
 
+# ---- Open-Meteo archive: historical weather reanalysis. Same columns as
+# OPENWEATHER_WEATHER; "source" records where each row came from. ----
+OPENMETEO_WEATHER = DatasetSpec(
+    name="openmeteo_weather",
+    columns=OPENWEATHER_WEATHER.columns,
+    critical=OPENWEATHER_WEATHER.critical,
+    key_columns=OPENWEATHER_WEATHER.key_columns,
+    ranges=OPENWEATHER_WEATHER.ranges,
+    time_columns=OPENWEATHER_WEATHER.time_columns,
+)
+
 # ---- OpenWeather: air pollution (current and history). ow_aqi is a 1-5 scale, not the US AQI. ----
 OPENWEATHER_AIR = DatasetSpec(
     name="openweather_air",

@@ -38,7 +38,7 @@ from agentweather.utils.logger import get_logger
 logger = get_logger(__name__)
 
 AIR_HISTORY_START = datetime(2020, 11, 27, tzinfo=timezone.utc)  # earliest air pollution history
-AIR_HISTORY_CHUNK_DAYS = 30  # ask for history in 30-day pieces to keep responses small
+AIR_HISTORY_CHUNK_DAYS = 7  # ask for history in weekly pieces; 30-day requests can 504
 
 
 def _iso_from_epoch(epoch: Any) -> str:
