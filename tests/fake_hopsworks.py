@@ -43,7 +43,8 @@ class FakeFeatureStore:
     def __init__(self, **flags):
         self.groups, self.flags = {}, flags
 
-    def get_or_create_feature_group(self, name, version, description, primary_key, event_time, online_enabled=False):
+    def get_or_create_feature_group(self, name, version, description, primary_key, event_time,
+                                    online_enabled=False, time_travel_format=None, **kwargs):
         key = (name, version)
         if key not in self.groups:
             self.groups[key] = FakeFeatureGroup(name, primary_key, event_time, **self.flags)

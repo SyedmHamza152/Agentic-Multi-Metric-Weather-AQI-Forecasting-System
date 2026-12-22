@@ -1,0 +1,6 @@
+# Phase 3 training and explainability:  pip install -r requirements.txt -r requirements-ml.txt
+scikit-learn>=1.4
+joblib>=1.3
+statsmodels>=0.14      # SARIMAX (optional: the family is reported "unavailable" without it)
+torch>=2.2             # LSTM (optional, same behaviour); use the CPU build if you have no GPU
+shap>=0.45             # random-forest SHAP (optional; ridge explanations need no package)

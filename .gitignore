@@ -24,3 +24,6 @@ data/processed/*
 .DS_Store
 .vscode/
 .idea/
+
+# Trained model binaries are too large for git (retrain or use the Hopsworks registry)
+models/registry/**/*.joblib

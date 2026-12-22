@@ -1,1 +1,1 @@
-"""Forecasting models (SARIMAX/Prophet, scikit-learn, TensorFlow/PyTorch). Added in a later phase."""
+"""Phase 3 forecasting models: statistical (SARIMAX), classical ML (Ridge, Random Forest) and deep learning (LSTM)."""

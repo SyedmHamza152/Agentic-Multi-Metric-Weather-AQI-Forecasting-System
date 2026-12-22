@@ -1,0 +1,4 @@
+# Hopsworks Feature Store and Model Registry: pip install -r requirements-hopsworks.txt
+# Imported lazily, so the CSV backend works without it. Install on Python 3.12.
+hopsworks>=4.1
+pyarrow>=14.0
