@@ -108,6 +108,9 @@ def _to_canonical(df: pd.DataFrame, spec: FeatureGroupSpec, provider: str,
         out[col] = pd.to_datetime(out[col], utc=True, errors="coerce", format="mixed")
     for col, kind in spec.columns.items():
         if kind == "string":
+            # object dtype with None: pandas "string" dtype (pd.NA) breaks the hsfs
+            # schema validator ("boolean value of NA is ambiguous"], and an all-None
+            # object column is handled in HopsworksStore.save before insert.
             out[col] = out[col].astype("string").astype(object).where(out[col].notna(), None)
         elif kind == "double":
             out[col] = pd.to_numeric(out[col], errors="coerce").astype(float)

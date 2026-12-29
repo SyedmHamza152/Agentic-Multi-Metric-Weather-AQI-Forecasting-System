@@ -136,6 +136,26 @@ def test_connection_recovers_after_transient_failure():
     assert connect_project(HopsworksConfig(retry_wait_seconds=0), "k", login=login, sleep=lambda s: None) == "project"
 
 
+def test_all_missing_columns_get_a_real_dtype():
+    """An all-None column would infer as Arrow `null`, which Hopsworks rejects."""
+    from agentweather.store.hopsworks_store import _avro_safe
+    from agentweather.store.hopsworks_schema import RAW_WEATHER
+    import numpy as np
+    idx = pd.date_range("2026-01-01", periods=2, freq="h", tz="UTC")
+    df = pd.DataFrame({"timestamp_utc": idx, "city": ["Lahore"] * 2})
+    for col, kind in RAW_WEATHER.columns.items():
+        if col not in df.columns:
+            df[col] = None
+    store, project = make_store()
+    store.save("openweather_weather", df, KEYS)
+    fg_df = project.fs.groups[("raw_weather_observations", 1)].df
+    assert fg_df["weather_description"].eq("").all()          # string kind: "" keeps the type
+    assert np.issubdtype(fg_df["precipitation_mm"].dtype, np.floating)
+    safe = _avro_safe(pd.DataFrame({"a": [None, None], "b": ["x", None]}))
+    assert safe["a"].isna().all() and safe["a"].dtype == float
+    assert safe["b"].tolist() == ["x", None]
+
+
 def test_get_store_selects_backend(tmp_path):
     from agentweather.config.settings import load_settings
     from agentweather.store import get_store

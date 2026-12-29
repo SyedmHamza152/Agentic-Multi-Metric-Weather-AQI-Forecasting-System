@@ -153,6 +153,13 @@ class HopsworksStore(DataStore):
         spec = mapping.spec
         frame = mapping.to_fg(df)
         validate_frame(frame, spec)                                    # 1. schema
+        if spec.kind == "raw":
+            # an all-missing string column would infer as Arrow `null` (rejected) and pandas
+            # "string" dtype breaks the hsfs validator, so store "" — the column keeps its
+            # string type and later writes with real values still fit the same schema.
+            for col, kind in spec.columns.items():
+                if kind == "string" and frame[col].isna().all():
+                    frame[col] = ""
         frame = _avro_safe(frame)
         frame = frame.drop_duplicates(subset=list(spec.primary_key), keep="last").reset_index(drop=True)  # 2. no dupes
 
@@ -202,11 +209,16 @@ class HopsworksStore(DataStore):
 
 def _avro_safe(frame: pd.DataFrame) -> pd.DataFrame:
     """Object-dtype NaN becomes None so fastavro writes JSON null instead of float NaN
-    (which fails union validation like ['null', 'string'])."""
+    (which fails union validation like ['null', 'string']). A column that is entirely
+    missing would still infer as Arrow `null` — Hopsworks rejects that — so it is
+    cast to float (double) instead."""
     frame = frame.copy()
     for col in frame.columns:
         if frame[col].dtype == object:
-            frame[col] = frame[col].where(frame[col].notna(), None)
+            if frame[col].isna().all():
+                frame[col] = frame[col].astype(float)
+            else:
+                frame[col] = frame[col].where(frame[col].notna(), None)
     return frame
 
 
