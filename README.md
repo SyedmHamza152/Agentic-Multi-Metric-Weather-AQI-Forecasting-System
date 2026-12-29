@@ -7,9 +7,14 @@ Weather and air quality forecasting agents for **Lahore, Pakistan**
 calculated from raw pollutant concentrations using official US EPA breakpoints
 and averaging-period rules (`src/agentweather/features/us_aqi.py`).
 
-**Current status: Phase 1 - data collection.** Later phases add feature
-engineering, models (SARIMAX, Prophet), Hopsworks, LangGraph agents,
-Streamlit, and GitHub Actions.
+**Current status: Phase 3 - model training and forecasting complete.** Data
+collection (Phase 1), cleaning/feature engineering/Hopsworks feature store
+(Phase 2, see `PHASE_2_IMPLEMENTATION.md`), and model training, selection,
+registry, 24-hour forecasting, and explainability (Phase 3, see
+`PHASE_3_IMPLEMENTATION.md` and `MODEL_COMPARISON_REPORT.md`) are done. Later phases add LangGraph agents,
+Streamlit UI, Hopsworks serving (`serving/predictor.py`), and GitHub Actions.
+
+Trained model versions live under `models/registry/<agent>/v*/`.
 
 ## What it collects
 

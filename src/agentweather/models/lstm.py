@@ -99,18 +99,21 @@ class LstmModel(ForecastModel):
             self.y_mean, self.y_std = Y[fit_mask].mean(axis=0), np.where(Y[fit_mask].std(axis=0) == 0, 1.0, Y[fit_mask].std(axis=0))
         Yn = (Y - self.y_mean) / self.y_std
 
-        net = _make_net(nn, X.shape[2], cfg.lstm_hidden, Y.shape[1], cfg.lstm_dropout)
+        device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        net = _make_net(nn, X.shape[2], cfg.lstm_hidden, Y.shape[1], cfg.lstm_dropout).to(device)
         opt = torch.optim.Adam(net.parameters(), lr=cfg.lstm_lr, weight_decay=cfg.lstm_weight_decay)
         loss_fn = nn.BCEWithLogitsLoss() if self.is_prob else nn.MSELoss()
-        tx, ty = torch.tensor(X[fit_mask]), torch.tensor(Yn[fit_mask], dtype=torch.float32)
-        ex, ey = torch.tensor(X[es_mask]), torch.tensor(Yn[es_mask], dtype=torch.float32)
+        tx = torch.tensor(X[fit_mask], device=device)
+        ty = torch.tensor(Yn[fit_mask], dtype=torch.float32, device=device)
+        ex = torch.tensor(X[es_mask], device=device)
+        ey = torch.tensor(Yn[es_mask], dtype=torch.float32, device=device)
         gen = torch.Generator().manual_seed(cfg.random_seed)
         best, best_state, bad, history = float("inf"), None, 0, []
         for epoch in range(cfg.lstm_epochs):
             net.train()
             perm = torch.randperm(len(tx), generator=gen)
             for i in range(0, len(tx), cfg.lstm_batch_size):
-                idx = perm[i:i + cfg.lstm_batch_size]
+                idx = perm[i:i + cfg.lstm_batch_size].to(device)
                 opt.zero_grad()
                 loss = loss_fn(net(tx[idx]), ty[idx])
                 loss.backward()
@@ -140,8 +143,9 @@ class LstmModel(ForecastModel):
         X, ok = self._windows(table, origins)
         out = np.full((len(origins), self.horizon), np.nan)
         if ok.any():
+            device = next(self.net.parameters()).device
             with torch.no_grad():
-                raw = self.net(torch.tensor(X[ok])).numpy()
+                raw = self.net(torch.tensor(X[ok], device=device)).cpu().numpy()
             if self.is_prob:
                 raw = 1.0 / (1.0 + np.exp(-raw))
             else:

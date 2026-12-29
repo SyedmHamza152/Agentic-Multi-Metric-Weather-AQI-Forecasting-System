@@ -62,7 +62,9 @@ Ridge: exact linear attributions (equal to SHAP for a linear model). Random fore
 installed, otherwise global impurity importance only. LSTM, SARIMAX and wind direction: reported as unsupported.
 
 ## Limitations
-- Three weeks of data. Seasonality beyond the daily cycle cannot be learned; winter smog episodes dominate AQI.
-- UV, rain and most weather metrics cannot be trained until hourly weather history is backfilled.
+- ~2 years of hourly data (Dec 2024 – Dec 2026). Seasonality beyond the daily cycle is only weakly covered; winter
+  smog episodes dominate AQI and the test window is a single season.
+- UV index cannot be trained yet: Open-Meteo history has almost no UV coverage (68 complete rows, need 168).
 - Missing inputs inside LSTM windows are replaced by training medians.
 - The deployed model is fitted on the training period only (not refitted on train+validation).
+- LSTM trains on GPU when `torch.cuda.is_available()` (torch 2.11.0+cu128 verified on RTX A1000); otherwise CPU.
