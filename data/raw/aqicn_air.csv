@@ -93,3 +93,4 @@ timestamp_utc,city,latitude,longitude,station_id,station_name,station_lat,statio
 2026-12-28T20:00:00Z,Lahore,31.5204,74.3587,11321,"Golden Temple, Amritsar, India",31.62,74.876512,150,150.0,pm25,pm25,150.0,78.0,5.5,7.4,6.0,,9.0,93.0,1021.0,3.6,aqicn_feed,2026-12-28T18:54:07Z
 2026-12-29T05:00:00Z,Lahore,31.5204,74.3587,11321,"Golden Temple, Amritsar, India",31.62,74.876512,96,96.0,pm25,pm25,96.0,62.0,7.1,7.4,5.2,,6.5,90.0,1022.0,2.0,aqicn_feed,2026-12-29T02:19:14Z
 2026-12-29T13:00:00Z,Lahore,31.5204,74.3587,11321,"Golden Temple, Amritsar, India",31.62,74.876512,98,98.0,pm25,pm25,98.0,63.0,6.9,7.4,5.4,,12.0,66.0,1025.0,1.0,aqicn_feed,2026-12-29T10:45:30Z
+2026-12-29T20:00:00Z,Lahore,31.5204,74.3587,11321,"Golden Temple, Amritsar, India",31.62,74.876512,93,93.0,pm25,pm25,93.0,60.0,7.4,7.4,2.2,,6.0,93.0,1027.0,2.0,aqicn_feed,2026-12-29T18:44:11Z
