@@ -112,7 +112,7 @@ training:
   lstm_patience: 10
   lstm_batch_size: 32
   lstm_es_frac: 0.15
-  registry_backend: local        # local | hopsworks
+  registry_backend: hopsworks    # local | hopsworks (storage.backend stays csv while the Hopsworks compute quota is frozen)
   registry_dir: models/registry
   report_dir: reports
   max_feature_age_hours: 3
