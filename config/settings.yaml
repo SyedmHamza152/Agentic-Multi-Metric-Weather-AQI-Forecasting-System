@@ -121,7 +121,8 @@ training:
 llm:                             # key: GROQ_API_KEY in .env (never here)
   enabled: true
   base_url: https://api.groq.com/openai/v1
-  model: llama-3.3-70b-versatile # change here if Groq retires the model
+  model: qwen/qwen3.8-27b          # verified 2026-12-30; llama-3.3-70b-versatile is retired on Groq.
+                                  # gpt-oss models need max_tokens >= ~2000 (reasoning tokens count).
   timeout_seconds: 20
   max_retries: 2
   backoff_seconds: 1.5

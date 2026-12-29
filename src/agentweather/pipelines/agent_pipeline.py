@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import dataclasses
+import os
 import sys
 from pathlib import Path
 from typing import Optional, Sequence
@@ -74,11 +75,21 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         logger.info("%d retraining request(s) marked %s", n, args.resolve_retraining)
         return 0
     state = run_workflow(ctx, initial_state(now, args.trigger), use_langgraph=not args.sequential)
-    for agent, status in state["agent_status"].items():
+    statuses = state["agent_status"]
+    in_actions = bool(os.environ.get("GITHUB_ACTIONS"))
+    for agent, status in statuses.items():
         logger.info("%-22s %s", agent, status)
+        if in_actions and status == "failed":
+            print(f"::error::agent '{agent}' failed")
+        elif in_actions and status in ("degraded", "no_forecast"):
+            print(f"::warning::agent '{agent}' finished as '{status}'")
     for err in state.get("errors", []):
         logger.error("%s failed: %s", err["agent"], err["error"])
-    return 0 if state["agent_status"].get("workflow") != "failed" else 1
+        if in_actions:
+            print(f"::error::{err['agent']}: {err['error']}")
+    # A failed agent must not look like a green run; degraded/no_forecast are expected states.
+    agent_failed = any(s == "failed" for s in statuses.values())
+    return 1 if statuses.get("workflow") == "failed" or agent_failed else 0
 
 
 if __name__ == "__main__":

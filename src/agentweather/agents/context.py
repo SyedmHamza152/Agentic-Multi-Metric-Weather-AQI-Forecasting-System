@@ -32,8 +32,11 @@ class Notifier:
         channel = "log"
         if self.webhook_url:
             channel = "log+webhook"
+            message = f"*{subject}*\n{body}"
+            # Discord webhooks take "content"; Slack-style webhooks take "text".
+            payload = {"content": message} if "discord" in self.webhook_url else {"text": message}
             try:
-                resp = self.session.post(self.webhook_url, json={"text": f"*{subject}*\n{body}"}, timeout=10)
+                resp = self.session.post(self.webhook_url, json=payload, timeout=10)
                 status = "sent" if resp.status_code < 300 else "webhook_failed"
                 error = "" if status == "sent" else f"HTTP {resp.status_code}"
             except requests.exceptions.RequestException as exc:

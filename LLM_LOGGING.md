@@ -2,6 +2,8 @@
 
 Provider: Groq through its OpenAI-compatible HTTP endpoint (`llm.base_url`, `llm.model`), called with `requests` in `llm/service.py`. Key from env `GROQ_API_KEY` (GitHub secret); without it the system works with the deterministic template.
 
+Verified 2026-12-30: `qwen/qwen3.8-27b` (current default) returns valid reports. `llama-3.3-70b-versatile` is retired (HTTP 404); `openai/gpt-oss-*` reasoning models return empty `content` unless `max_tokens` is raised to ~2000+ because reasoning tokens count against the cap.
+
 **Every call** is one row in `llm_calls`: call_id, run_id, agent, timestamp, model, prompt, response, latency, status, error, attempts. The key is replaced by `***` in any stored text; it is sent only in the Authorization header.
 
 | Status | Behaviour |

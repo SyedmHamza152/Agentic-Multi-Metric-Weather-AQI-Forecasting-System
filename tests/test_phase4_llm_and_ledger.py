@@ -103,3 +103,26 @@ def test_drift_event_is_single_and_retraining_deduped():
     assert L.count("retraining_requests") == 1
     with pytest.raises(ValueError):
         L.resolve_retraining("x", "bogus", "", NOW)
+
+
+def test_notifier_discord_uses_content_field_and_never_raises():
+    from agentweather.agents.context import Notifier
+    session = FakeSession(FakeResp(204))
+    n = Notifier(webhook_url="https://discord.com/api/webhooks/1/x", session=session)
+    assert n.notify("r", "subject", "body") == "sent"
+    assert session.requests[0]["json"] == {"content": "*subject*\nbody"}
+
+
+def test_notifier_slack_uses_text_field():
+    from agentweather.agents.context import Notifier
+    session = FakeSession(FakeResp(200))
+    n = Notifier(webhook_url="https://hooks.slack.com/services/x", session=session)
+    assert n.notify("r", "subject", "body") == "sent"
+    assert session.requests[0]["json"] == {"text": "*subject*\nbody"}
+
+
+def test_notifier_webhook_failure_is_reported_not_raised():
+    from agentweather.agents.context import Notifier
+    n = Notifier(webhook_url="https://discord.com/api/webhooks/1/x",
+                 session=FakeSession(FakeResp(400)))
+    assert n.notify("r", "subject", "body") == "webhook_failed"

@@ -158,7 +158,7 @@ class LLMConfig:
     hosted model names change over time."""
     enabled: bool = True
     base_url: str = "https://api.groq.com/openai/v1"
-    model: str = "llama-3.3-70b-versatile"
+    model: str = "qwen/qwen3.8-27b"
     timeout_seconds: float = 20.0
     max_retries: int = 2
     backoff_seconds: float = 1.5
