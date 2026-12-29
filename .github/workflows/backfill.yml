@@ -1,4 +1,4 @@
-name: Weekly backfill
+name: Weekly backfill hopswork
 
 # Runs a wider historical pull once a week. This tops up OpenAQ station data
 # and, importantly, fills the ~5-day publication lag of the Open-Meteo archive
