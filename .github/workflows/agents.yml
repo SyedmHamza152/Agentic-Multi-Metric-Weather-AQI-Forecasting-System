@@ -1,0 +1,46 @@
+name: Agent workflow
+
+# Runs the four agents (forecast, alerts, weather report, drift) after the hourly ingestion has had time to finish.
+# Secrets needed: GROQ_API_KEY (optional: without it the report uses the deterministic template),
+# HOPSWORKS_API_KEY if storage/registry backends are "hopsworks", NOTIFY_WEBHOOK_URL (optional).
+
+on:
+  schedule:
+    - cron: "22 * * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: agents
+  cancel-in-progress: false
+
+jobs:
+  agents:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt -r requirements-agents.txt
+          pip install scikit-learn joblib
+          pip install -e .
+      - name: Run agent workflow
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          HOPSWORKS_API_KEY: ${{ secrets.HOPSWORKS_API_KEY }}
+          NOTIFY_WEBHOOK_URL: ${{ secrets.NOTIFY_WEBHOOK_URL }}
+          LOG_LEVEL: INFO
+        run: python -m agentweather.pipelines.agent_pipeline --trigger hourly
+      - name: Commit ledger
+        run: |
+          git config user.name "agentweather-bot"
+          git config user.email "agentweather-bot@users.noreply.github.com"
+          git add data/ledger/forecast_ledger.db || true
+          git diff --cached --quiet || (git commit -m "chore: update forecast ledger" && git pull --rebase && git push)

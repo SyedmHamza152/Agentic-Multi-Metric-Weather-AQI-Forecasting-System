@@ -7,14 +7,20 @@ Weather and air quality forecasting agents for **Lahore, Pakistan**
 calculated from raw pollutant concentrations using official US EPA breakpoints
 and averaging-period rules (`src/agentweather/features/us_aqi.py`).
 
-**Current status: Phase 3 - model training and forecasting complete.** Data
+**Current status: Phase 4 - agentic system implemented.** Data
 collection (Phase 1), cleaning/feature engineering/Hopsworks feature store
-(Phase 2, see `PHASE_2_IMPLEMENTATION.md`), and model training, selection,
+(Phase 2, see `PHASE_2_IMPLEMENTATION.md`), model training, selection,
 registry, 24-hour forecasting, and explainability (Phase 3, see
-`PHASE_3_IMPLEMENTATION.md` and `MODEL_COMPARISON_REPORT.md`) are done. Later phases add LangGraph agents,
-Streamlit UI, Hopsworks serving (`serving/predictor.py`), and GitHub Actions.
+`PHASE_3_IMPLEMENTATION.md` and `MODEL_COMPARISON_REPORT.md`), and the
+LangGraph agent workflow - forecast, alerts, daily report, drift detection,
+and retraining requests (Phase 4, see `PHASE_4_IMPLEMENTATION.md`,
+`AGENT_ARCHITECTURE.md`, `ALERT_RULES.md`, `DRIFT_DETECTION.md`,
+`LLM_LOGGING.md`) are done. Later phases add a Streamlit UI.
 
-Trained model versions live under `models/registry/<agent>/v*/`.
+Trained model versions live under `models/registry/<agent>/v*/` and in the
+Hopsworks Model Registry (`registry_backend: hopsworks`). Hourly data is
+mirrored to Hopsworks feature groups by the `hopsworks-sync` workflow while
+the Hopsworks compute quota is frozen (`storage.backend: csv`).
 
 ## What it collects
 

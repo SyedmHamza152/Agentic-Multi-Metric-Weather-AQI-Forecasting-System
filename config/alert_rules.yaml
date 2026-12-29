@@ -1,0 +1,141 @@
+# Deterministic safety rules. The forecast is compared with these thresholds; an LLM never changes them.
+# Severity order: low < medium < high < critical.
+# For comparison "gte" a rule fires when ANY forecast hour is >= the threshold; "lte" when ANY hour is <=.
+# Within an audience, list severities from mildest to most severe (thresholds must get stricter).
+# THESE THRESHOLDS ARE PROPOSALS: AQI bands follow US EPA categories, the others are reasonable defaults
+# for Lahore. Have them reviewed (for example against Pakistan Met Department / health-authority guidance).
+
+settings:
+  audiences: [general, sensitive, outdoor_workers]
+
+rules:
+  - id: aqi_high
+    metric: aqi
+    comparison: gte
+    unit: US AQI
+    label: Air quality (US AQI)
+    audiences:
+      general:        {medium: 151, high: 201, critical: 301}
+      sensitive:      {low: 101, medium: 151, high: 201, critical: 301}
+      outdoor_workers: {low: 101, medium: 151, high: 201, critical: 301}
+    explanation: "Forecast US AQI reaches {value} around {time} (threshold {threshold})."
+    actions:
+      general: "Limit prolonged outdoor exertion; keep windows closed; consider a well-fitted N95/KN95 mask outdoors."
+      sensitive: "Stay indoors where possible, keep medication at hand, use an air purifier, avoid outdoor exercise."
+      outdoor_workers: "Reduce heavy outdoor work, take more breaks indoors, wear an N95/KN95 respirator."
+
+  - id: heat
+    metric: temperature
+    comparison: gte
+    unit: "°C"
+    label: Heat
+    audiences:
+      general:        {medium: 40, high: 45}
+      sensitive:      {medium: 38, high: 42}
+      outdoor_workers: {medium: 35, high: 40, critical: 45}
+    explanation: "Forecast temperature reaches {value}{unit} around {time} (threshold {threshold}{unit})."
+    actions:
+      general: "Drink water regularly and avoid the hottest hours outdoors."
+      sensitive: "Stay in cool places, avoid exertion, check on elderly people and children."
+      outdoor_workers: "Schedule heavy work for cooler hours, take shaded breaks, hydrate often."
+
+  - id: cold
+    metric: temperature
+    comparison: lte
+    unit: "°C"
+    label: Cold
+    audiences:
+      general:        {medium: 2}
+      sensitive:      {medium: 5}
+      outdoor_workers: {medium: 5}
+    explanation: "Forecast temperature falls to {value}{unit} around {time} (threshold {threshold}{unit})."
+    actions:
+      general: "Dress in warm layers."
+      sensitive: "Keep warm indoors and avoid long exposure to the cold."
+      outdoor_workers: "Wear insulated clothing and take warm-up breaks."
+
+  - id: heavy_rain
+    metric: precipitation
+    comparison: gte
+    unit: mm/h
+    label: Heavy rainfall
+    audiences:
+      general:        {medium: 7.6, high: 15, critical: 30}
+      sensitive:      {medium: 7.6, high: 15, critical: 30}
+      outdoor_workers: {medium: 2.5, high: 7.6, critical: 15}
+    explanation: "Forecast rainfall reaches {value} {unit} around {time} (threshold {threshold} {unit})."
+    actions:
+      general: "Expect waterlogging and slow traffic; avoid low-lying roads and underpasses."
+      sensitive: "Avoid unnecessary travel; keep emergency supplies and medicines ready."
+      outdoor_workers: "Postpone outdoor and electrical work; secure equipment."
+
+  - id: rain_likely
+    metric: rain_probability
+    comparison: gte
+    unit: "%"
+    label: Rain likely
+    audiences:
+      general:        {low: 80}
+      sensitive:      {low: 80}
+      outdoor_workers: {low: 70}
+    explanation: "Forecast rain probability reaches {value}{unit} around {time} (threshold {threshold}{unit})."
+    actions:
+      general: "Carry an umbrella."
+      sensitive: "Carry an umbrella and plan trips around the rain."
+      outdoor_workers: "Plan outdoor tasks around likely rain; protect materials."
+
+  - id: uv_high
+    metric: uv_index
+    comparison: gte
+    unit: UV index
+    label: UV radiation
+    audiences:
+      general:        {medium: 8, high: 11}
+      sensitive:      {medium: 6, high: 8}
+      outdoor_workers: {medium: 6, high: 8, critical: 11}
+    explanation: "Forecast UV index reaches {value} around {time} (threshold {threshold})."
+    actions:
+      general: "Use sunscreen and a hat; seek shade around midday."
+      sensitive: "Avoid direct midday sun; cover skin and wear sunglasses."
+      outdoor_workers: "Wear long sleeves, a wide-brim hat and sunscreen; rotate tasks into shade."
+
+  - id: strong_wind
+    metric: wind_speed
+    comparison: gte
+    unit: m/s
+    label: Strong wind
+    audiences:
+      general:        {medium: 14, high: 20, critical: 25}
+      sensitive:      {medium: 14, high: 20}
+      outdoor_workers: {medium: 10, high: 14, critical: 20}
+    explanation: "Forecast wind speed reaches {value} {unit} around {time} (threshold {threshold} {unit})."
+    actions:
+      general: "Secure loose objects and take care when driving."
+      sensitive: "Stay indoors during the strongest gusts."
+      outdoor_workers: "Stop work at height and crane operations; secure materials."
+
+  - id: humid
+    metric: humidity
+    comparison: gte
+    unit: "%"
+    label: Very humid
+    audiences:
+      general:        {low: 90}
+      sensitive:      {low: 85}
+    explanation: "Forecast humidity reaches {value}{unit} around {time} (threshold {threshold}{unit})."
+    actions:
+      general: "Feels muggy; stay hydrated."
+      sensitive: "Heat and humidity together increase strain; rest in cool, ventilated rooms."
+
+  - id: dry_air
+    metric: humidity
+    comparison: lte
+    unit: "%"
+    label: Very dry air
+    audiences:
+      general:        {low: 15}
+      sensitive:      {low: 20}
+    explanation: "Forecast humidity falls to {value}{unit} around {time} (threshold {threshold}{unit})."
+    actions:
+      general: "Drink water; dry air can irritate eyes and throat."
+      sensitive: "Use a humidifier indoors and keep airways moist."

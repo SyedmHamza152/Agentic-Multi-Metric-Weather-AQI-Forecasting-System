@@ -1,0 +1,4 @@
+# Phase 4 agents:  pip install -r requirements.txt -r requirements-agents.txt
+langgraph>=0.2
+scipy>=1.11          # KS test in the drift agent
+requests>=2.31       # Groq API calls (OpenAI-compatible HTTP endpoint)

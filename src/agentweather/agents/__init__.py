@@ -1,1 +1,1 @@
-"""LangGraph agents: Forecast, Alert, Weather Report, Drift. Added in a later phase."""
+"""Phase 4: four cooperating agents (forecast, alert, weather report, drift) in one LangGraph workflow."""

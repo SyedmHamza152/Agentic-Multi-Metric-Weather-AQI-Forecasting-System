@@ -1,0 +1,45 @@
+name: Retrain models (manual approval)
+
+# Retraining is never automatic. After a drift alert, a person starts this workflow. It rebuilds features, trains and
+# registers models (a new version replaces the old one only if it beats it by the configured margin), then closes the
+# pending retraining requests in the ledger.
+
+on:
+  workflow_dispatch:
+    inputs:
+      note:
+        description: "Why you approved retraining"
+        required: false
+        default: "approved via workflow_dispatch"
+
+permissions:
+  contents: write
+
+jobs:
+  retrain:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt -r requirements-ml.txt -r requirements-agents.txt
+          pip install -e .
+      - name: Features and training
+        env:
+          HOPSWORKS_API_KEY: ${{ secrets.HOPSWORKS_API_KEY }}
+        run: |
+          python -m agentweather.pipelines.feature_pipeline
+          python -m agentweather.pipelines.training_pipeline
+      - name: Resolve pending retraining requests
+        run: python -m agentweather.pipelines.agent_pipeline --resolve-retraining completed --note "${{ github.event.inputs.note }}"
+      - name: Commit registry and ledger
+        run: |
+          git config user.name "agentweather-bot"
+          git config user.email "agentweather-bot@users.noreply.github.com"
+          git add models/registry reports data/ledger/forecast_ledger.db || true
+          git diff --cached --quiet || (git commit -m "chore: retrained models" && git pull --rebase && git push)
