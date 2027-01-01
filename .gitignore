@@ -27,3 +27,8 @@ data/processed/*
 
 # Trained model binaries are too large for git (retrain or use the Hopsworks registry)
 models/registry/**/*.joblib
+backup_export/
+mlflow.db
+mlruns/
+data/storage_status.json
+data/registry_status.json

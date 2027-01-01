@@ -1,0 +1,9 @@
+{
+ "generated_at_utc": "2027-01-01T12:25:54.516936+00:00",
+ "algorithm": "sha256",
+ "files": {
+  "model_info.json": "43342a153b4167c50cda188944ea5d51ea000f6633404215a2dde03e5248cc24",
+  "model_metadata.json": "94f863ce64cdc54394231d348a2cbe7831fc1227bcd21579ecb3ec7096a84aba",
+  "pipeline.joblib": "d412ca21d8f831e9fa09e9b413fc632e1c93cd35e04b7e8825c8e3348682bbbf"
+ }
+}

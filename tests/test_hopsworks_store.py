@@ -159,8 +159,12 @@ def test_all_missing_columns_get_a_real_dtype():
 def test_get_store_selects_backend(tmp_path):
     from agentweather.config.settings import load_settings
     from agentweather.store import get_store
+    from agentweather.store.resilient_store import ResilientStore
     s = load_settings()
     from dataclasses import replace
     hs = replace(s, storage=replace(s.storage, backend="hopsworks"), hopsworks_api_key="k")
-    assert isinstance(get_store(hs), HopsworksStore)
-    assert type(get_store(s)).__name__ == "CSVStore"
+    store = get_store(hs)
+    assert isinstance(store, ResilientStore)
+    assert isinstance(store.primary, HopsworksStore)
+    cs = replace(s, storage=replace(s.storage, backend="csv"))
+    assert type(get_store(cs)).__name__ == "CSVStore"

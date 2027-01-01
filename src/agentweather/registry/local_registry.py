@@ -75,6 +75,8 @@ class LocalModelRegistry(ModelRegistry):
         dest = self._model_dir(name) / f"v{version}"
         shutil.copytree(src, dest)
         (dest / METADATA_FILE).write_text(metadata.to_json())
+        from agentweather.registry.checksum import write_manifest
+        write_manifest(dest)
         logger.info("Registered %s v%d locally at %s", name, version, dest)
         return RegisteredModel(name, version, metadata, str(dest))
 

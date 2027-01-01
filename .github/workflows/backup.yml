@@ -1,0 +1,52 @@
+name: Data backup
+
+# Weekly durable snapshot of everything that must survive a Hopsworks outage:
+# raw + processed CSVs, the SQLite forecast ledger, sync state, serialized model
+# artifacts (pipeline.joblib etc.), reports and settings. The export is checksummed
+# (backup_manifest.json) and uploaded to the rolling GitHub Release "data-backup".
+# GitHub Actions artifacts are NOT used for this — they expire; Releases persist.
+#
+# Secrets: none required (GITHUB_TOKEN is automatic). .env is never exported.
+
+on:
+  schedule:
+    - cron: "17 5 * * 0"   # Sundays 05:17 UTC
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -e .
+
+      - name: Export backup with manifest
+        run: python -m agentweather.pipelines.backup --out backup_export
+
+      - name: Verify backup integrity
+        run: python -m agentweather.pipelines.backup --verify backup_export
+
+      - name: Pack snapshot
+        run: tar -czf data-backup.tar.gz -C backup_export .
+
+      - name: Upload to GitHub Release "data-backup"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view data-backup >/dev/null 2>&1 || \
+            gh release create data-backup --title "AgentWeather data backup" \
+              --notes "Rolling snapshot of CSV data, ledger, model artifacts and reports. Regenerated weekly by the backup workflow."
+          gh release upload data-backup data-backup.tar.gz backup_export/backup_manifest.json --clobber

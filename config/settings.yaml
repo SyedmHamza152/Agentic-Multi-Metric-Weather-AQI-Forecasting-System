@@ -30,7 +30,9 @@ openaq:                  # OpenAQ v3: historical air quality measurements
   max_locations: 3       # keep the best-covered stations near the city
 
 storage:
-  backend: csv           # "csv" or "hopsworks" (Hopsworks needs HOPSWORKS_API_KEY in .env)
+  backend: hopsworks      # "csv" or "hopsworks". With "hopsworks" a ResilientStore keeps
+                          # Hopsworks preferred but ALWAYS writes the permanent CSV copy and
+                          # falls back automatically when Hopsworks is frozen/down.
   raw_dir: data/raw
   processed_dir: data/processed
 

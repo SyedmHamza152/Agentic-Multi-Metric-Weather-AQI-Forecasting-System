@@ -42,6 +42,8 @@ class HopsworksModelRegistry(ModelRegistry):
             staged = Path(tmp) / "model"
             shutil.copytree(src, staged)
             (staged / METADATA_FILE).write_text(metadata.to_json())
+            from agentweather.registry.checksum import write_manifest
+            write_manifest(staged)
             try:
                 model = self.registry.python.create_model(
                     name=name, metrics=dict(metadata.validation_metrics),
