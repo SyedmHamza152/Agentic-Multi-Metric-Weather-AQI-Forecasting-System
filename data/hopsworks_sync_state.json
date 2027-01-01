@@ -1,3 +1,40 @@
 {
- "datasets": {}
+ "datasets": {},
+ "models": {
+  "agentweather_aqi": {
+   "1": 1
+  },
+  "agentweather_humidity": {
+   "1": 1
+  },
+  "agentweather_precipitation": {
+   "1": 1
+  },
+  "agentweather_rain_probability": {
+   "1": 1
+  },
+  "agentweather_temperature": {
+   "1": 1
+  },
+  "agentweather_wind_direction": {
+   "1": 1
+  },
+  "agentweather_wind_speed": {
+   "1": 1
+  }
+ },
+ "meta": {
+  "last_probe_utc": "2027-01-01T20:28:15.113552+00:00",
+  "hopsworks_available": true,
+  "probe_detail": "connected, 4 feature group(s) visible",
+  "pending_rows": {
+   "openweather_weather": 107,
+   "openmeteo_weather": 17928,
+   "openweather_air": 1063,
+   "openaq_air": 23121
+  },
+  "last_run_utc": "2027-01-01T20:28:31.889023+00:00",
+  "last_run_uploaded": 0,
+  "last_run_failures": 23
+ }
 }
