@@ -88,6 +88,7 @@ class OpenMeteoConfig:
     max_retries: int = 3
     past_days: int = 30
     chunk_days: int = 92
+    archive_lag_days: int = 5   # ERA5 archive trails real time by ~5 days; newer gaps use the forecast API
 
 
 @dataclass(frozen=True)
@@ -280,6 +281,7 @@ def _build_phase2_sections(raw: Mapping[str, Any]):
         past_days=int(om.get("past_days", o0.past_days)),
         archive_base_url=str(om.get("archive_base_url", o0.archive_base_url)),
         chunk_days=int(om.get("chunk_days", o0.chunk_days)),
+        archive_lag_days=int(om.get("archive_lag_days", o0.archive_lag_days)),
     )
     cleaning = CleaningConfig(
         max_interpolation_gap_hours=int(cl.get("max_interpolation_gap_hours", c0.max_interpolation_gap_hours)),

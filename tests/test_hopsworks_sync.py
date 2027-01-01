@@ -30,7 +30,7 @@ def make(tmp_path, name="cleaned_weather_features", rows=None, **flags):
     project = FakeProject(**flags)
     hw = HopsworksStore(CFG, "k", project=project)
     mapping = DATASET_MAPPINGS[name]
-    state = {}
+    state = {"datasets": {}, "models": {}, "meta": {}}
     synced = set()
     return hw, CSVStore(csv_dir), mapping, synced, state, tmp_path / "state.json"
 
@@ -46,7 +46,7 @@ def test_first_run_uploads_everything_then_second_run_is_a_noop(tmp_path):
     assert (up, failed) == (6, 0)
     fg = hw.feature_store.groups[("cleaned_weather_features", 1)]
     assert len(fg.df) == 6
-    assert _load_state(sf)["cleaned_weather_features"]
+    assert _load_state(sf)["datasets"]["cleaned_weather_features"]
 
     up2, failed2 = run(hw, csv_store, mapping, synced, state, sf)
     assert (up2, failed2) == (0, 0) and len(fg.df) == 6          # no duplicate uploads
@@ -90,7 +90,7 @@ def test_raw_dataset_round_trip(tmp_path):
     raw_weather(4).to_csv(csv_dir / "openweather_weather.csv", index=False)
     hw = HopsworksStore(CFG, "k", project=FakeProject())
     mapping = DATASET_MAPPINGS["openweather_weather"]
-    synced, state, sf = set(), {}, tmp_path / "state.json"
+    synced, state, sf = set(), {"datasets": {}, "models": {}, "meta": {}}, tmp_path / "state.json"
     up, failed = sync_dataset("openweather_weather", mapping, hw, CSVStore(csv_dir), synced, state,
                               sf, 10, False)
     assert (up, failed) == (4, 0)
@@ -100,6 +100,6 @@ def test_raw_dataset_round_trip(tmp_path):
 
 def test_state_file_is_json_and_atomic(tmp_path):
     sf = tmp_path / "state.json"
-    _save_state(sf, {"a": ["h1", "h2"]})
-    assert _load_state(sf) == {"a": ["h1", "h2"]}
+    _save_state(sf, {"datasets": {"a": ["h1", "h2"]}})
+    assert _load_state(sf)["datasets"] == {"a": ["h1", "h2"]}
     assert json.loads(sf.read_text())["datasets"]["a"] == ["h1", "h2"]

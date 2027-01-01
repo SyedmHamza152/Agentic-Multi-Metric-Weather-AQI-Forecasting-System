@@ -53,6 +53,9 @@ FORECAST_VARIABLES = {
     "cloud_cover": "cloud_pct",
 }
 
+# Requested from the forecast API but mapped to weather_description, not a column of its own
+FORECAST_EXTRA_VARIABLES = ("weather_code",)
+
 # WMO weather interpretation codes -> short text description
 WEATHER_CODE_DESCRIPTIONS = {
     0: "clear sky",
@@ -167,6 +170,11 @@ def parse_recent(payload: Mapping[str, Any], city: CityConfig, now: Optional[dat
         values = hourly.get(api_name)
         df[column] = pd.to_numeric(pd.Series(values), errors="coerce") if values is not None else float("nan")
 
+    codes = hourly.get("weather_code")
+    if codes is not None:
+        code_series = pd.Series(codes).reindex(df.index)
+        df["weather_description"] = code_series.map(_description)
+
     cutoff = pd.Timestamp(now or datetime.now(timezone.utc)).floor("h")
     df = df[df["timestamp_utc"] <= cutoff].copy()  # observed hours only, never forecast hours
     if df.empty:
@@ -201,7 +209,7 @@ class OpenMeteoClient:
         params = {
             "latitude": self.city.latitude,
             "longitude": self.city.longitude,
-            "hourly": ",".join(FORECAST_VARIABLES),
+            "hourly": ",".join((*FORECAST_VARIABLES, *FORECAST_EXTRA_VARIABLES)),
             "wind_speed_unit": "ms",
             "timezone": "GMT",
             "past_days": past_days or self.config.past_days,
