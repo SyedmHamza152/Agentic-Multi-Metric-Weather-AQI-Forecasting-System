@@ -139,6 +139,7 @@ def sync_dataset(name: str, mapping: DatasetMapping, hw_store, csv_store: CSVSto
 
     hashes = _hash_frame(canonical)
     pending_pos = np.nonzero((~hashes.isin(synced)).to_numpy())[0]
+    state.setdefault("meta", {}).setdefault("pending_rows", {})[name] = int(len(pending_pos))
     logger.info("%s: %d rows in CSV, %d pending upload (%d already synced)", name, len(upload_df),
                 len(pending_pos), len(upload_df) - len(pending_pos))
     if dry_run or len(pending_pos) == 0:

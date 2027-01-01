@@ -18,7 +18,7 @@ import pandas as pd
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS forecast_records(record_id TEXT PRIMARY KEY, run_id TEXT, city TEXT, metric TEXT,
   generated_at_utc TEXT, feature_timestamp_utc TEXT, forecast_timestamp_utc TEXT, horizon_hours INTEGER, value REAL,
-  unit TEXT, model_name TEXT, model_version INTEGER, model_family TEXT, created_at_utc TEXT);
+  unit TEXT, model_name TEXT, model_version INTEGER, model_family TEXT, provenance TEXT, created_at_utc TEXT);
 CREATE INDEX IF NOT EXISTS ix_forecast_metric_ts ON forecast_records(metric, forecast_timestamp_utc);
 CREATE TABLE IF NOT EXISTS alert_records(alert_id TEXT PRIMARY KEY, run_id TEXT, rule_id TEXT, metric TEXT,
   severity TEXT, target_audience TEXT, forecast_timestamp_utc TEXT, window_start_utc TEXT, window_end_utc TEXT,
@@ -63,6 +63,9 @@ class ForecastLedger:
         self._memory = sqlite3.connect(":memory:") if self.path == ":memory:" else None
         with self._conn() as c:
             c.executescript(SCHEMA)
+            cols = {r[1] for r in c.execute("PRAGMA table_info(forecast_records)")}
+            if "provenance" not in cols:                      # migrate pre-provenance databases
+                c.execute("ALTER TABLE forecast_records ADD COLUMN provenance TEXT DEFAULT 'operational'")
 
     @contextmanager
     def _conn(self):
@@ -113,6 +116,7 @@ class ForecastLedger:
                              "forecast_timestamp_utc": v["forecast_timestamp_utc"], "horizon_hours": v["horizon_hours"],
                              "value": v["value"], "unit": f.get("unit"), "model_name": f.get("model_name"),
                              "model_version": f.get("model_version"), "model_family": f.get("model_family"),
+                             "provenance": forecast.get("provenance", "operational"),
                              "created_at_utc": iso(now)})
         self._insert_many("forecast_records", rows)
         return len(rows)

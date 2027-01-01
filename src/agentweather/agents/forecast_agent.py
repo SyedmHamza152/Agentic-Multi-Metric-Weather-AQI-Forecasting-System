@@ -23,7 +23,7 @@ logger = get_logger(__name__)
 def forecast_to_dict(result: ForecastResult) -> Dict[str, Any]:
     return {
         "generated_at_utc": iso(result.generated_at_utc), "feature_timestamp_utc": iso(result.feature_timestamp_utc),
-        "city": result.city, "notes": list(result.notes),
+        "city": result.city, "notes": list(result.notes), "provenance": result.provenance,
         "metrics": {m: {"status": f.status, "reason": f.reason, "unit": f.unit, "model_name": f.model_name,
                         "model_version": f.model_version, "model_family": f.model_family,
                         "clipped_values": f.clipped_values,

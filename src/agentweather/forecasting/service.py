@@ -28,6 +28,12 @@ from agentweather.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
+# Where a forecast came from. "operational" = produced at run time for the live horizon;
+# "backtest" = generated retrospectively against historical feature rows (never mixed
+# with operational metrics); "historical_observation"/"reanalysis" describe data, not
+# model output, and are reserved for provenance tagging of stored observations.
+PROVENANCE_LABELS = ("operational", "backtest", "historical_observation", "reanalysis")
+
 
 @dataclass
 class MetricForecast:
@@ -49,6 +55,7 @@ class ForecastResult:
     feature_timestamp_utc: Optional[pd.Timestamp]
     metrics: Dict[str, MetricForecast]
     notes: List[str] = field(default_factory=list)
+    provenance: str = "operational"
 
     @property
     def available(self) -> List[str]:
@@ -72,7 +79,9 @@ class ForecastService:
         self.feature_store, self.forecast_store = feature_store, forecast_store
 
     def forecast(self, table: Optional[pd.DataFrame] = None, now: Optional[datetime] = None,
-                 save: bool = True) -> ForecastResult:
+                 save: bool = True, provenance: str = "operational") -> ForecastResult:
+        if provenance not in PROVENANCE_LABELS:
+            raise ValueError(f"provenance must be one of {PROVENANCE_LABELS}, got {provenance!r}")
         s = self.settings
         now_ts = pd.Timestamp(now) if now is not None else pd.Timestamp.now(tz="UTC")
         now_ts = now_ts.tz_localize("UTC") if now_ts.tzinfo is None else now_ts.tz_convert("UTC")
@@ -81,7 +90,7 @@ class ForecastService:
                 raise ValueError("pass a feature table or a feature_store")
             table = load_training_table(self.feature_store)
         usable = table.index[table.index <= now_ts.floor("h")]
-        result = ForecastResult(s.city.name, now_ts, None, {})
+        result = ForecastResult(s.city.name, now_ts, None, {}, provenance=provenance)
         if len(usable) == 0:
             result.notes.append("no feature rows at or before the current time")
             return self._all_unavailable(result, "no feature rows available")

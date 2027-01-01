@@ -1,0 +1,51 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>AgentWeather — Operations</title>
+<style>
+ body{font-family:system-ui,Segoe UI,Arial,sans-serif;margin:2rem;background:#f6f7f9;color:#1c2430}
+ h1{font-size:1.4rem} h2{font-size:1.05rem;margin-top:1.6rem}
+ table{border-collapse:collapse;background:#fff;min-width:42rem}
+ td,th{border:1px solid #dde2e8;padding:.35rem .7rem;text-align:left;font-size:.9rem}
+ th{background:#eef1f5} .num{text-align:right;font-variant-numeric:tabular-nums}
+ .pill{padding:.1rem .55rem;border-radius:1rem;font-size:.8rem;font-weight:600}
+ .ok{background:#d9f2e3;color:#146c2e} .bad{background:#fbdcdc;color:#8f1d1d}
+ .unk{background:#eee;color:#555} .meta{color:#667;font-size:.8rem}
+</style></head><body>
+<h1>AgentWeather — Operations Dashboard</h1>
+<p class="meta">City: Lahore · generated 2027-01-01 17:53 PKT · all times Asia/Karachi</p>
+
+<h2>Backends</h2>
+<table><tr><th>Setting</th><th>Value</th></tr>
+<tr><td>Storage backend</td><td>hopsworks (CSV fallback always on)</td></tr>
+<tr><td>Model registry backend</td><td>hopsworks (local registry always on)</td></tr>
+<tr><td>Hopsworks reachable</td><td><span class="pill ok">OK</span> — connected, 4 feature group(s) visible
+    <span class="meta">probed 2027-01-01 17:50 PKT</span></td></tr>
+</table>
+
+<h2>Failover status</h2>
+<table><tr><th>Component</th><th>State</th><th>Fallback</th><th>Last error</th><th>Circuit breaker</th><th>Updated</th></tr>
+<tr><td>storage (feature store)</td><td>no data yet</td><td>—</td><td>—</td><td>closed</td><td>—</td></tr>
+<tr><td>model registry</td><td>Hopsworks serving</td><td>—</td><td>—</td><td>closed</td><td>2027-01-01 17:26 PKT</td></tr>
+</table>
+
+<h2>Freshness</h2>
+<table><tr><th>Signal</th><th>Timestamp (PKT)</th></tr>
+<tr><td>Last successful ingestion</td><td>2026-12-29 23:44 PKT</td></tr>
+<tr><td>Last successful forecast</td><td>2026-12-30 04:40 PKT</td></tr>
+<tr><td>Last agent workflow run</td><td>2026-12-30 04:41 PKT</td></tr>
+<tr><td>Last sync run</td><td>2027-01-01 17:50 PKT
+    <span class="meta">(0 uploaded, 0 failures)</span></td></tr>
+</table>
+
+<h2>Pending synchronization to Hopsworks</h2>
+<p class="meta">Total pending: <b>—</b> rows</p>
+<table><tr><th>Dataset</th><th>Pending rows</th></tr><tr><td colspan=2>—</td></tr></table>
+
+<h2>Forecast provenance (ledger)</h2>
+<table><tr><th>Provenance</th><th>Rows</th></tr><tr><td>operational</td><td class='num'>504</td></tr></table>
+
+<h2>Models currently serving (latest forecast per metric)</h2>
+<table><tr><th>Metric</th><th>Model</th><th>Family</th><th>Since (PKT)</th></tr><tr><td>aqi</td><td>agentweather_aqi v2</td><td>random_forest</td><td>2026-12-30 04:40 PKT</td></tr><tr><td>humidity</td><td>agentweather_humidity v2</td><td>ridge</td><td>2026-12-30 04:40 PKT</td></tr><tr><td>precipitation</td><td>agentweather_precipitation v2</td><td>ridge</td><td>2026-12-30 04:40 PKT</td></tr><tr><td>rain_probability</td><td>agentweather_rain_probability v2</td><td>random_forest</td><td>2026-12-30 04:40 PKT</td></tr><tr><td>temperature</td><td>agentweather_temperature v2</td><td>ridge</td><td>2026-12-30 04:40 PKT</td></tr><tr><td>wind_direction</td><td>agentweather_wind_direction v2</td><td>ridge</td><td>2026-12-30 04:40 PKT</td></tr><tr><td>wind_speed</td><td>agentweather_wind_speed v2</td><td>random_forest</td><td>2026-12-30 04:40 PKT</td></tr></table>
+
+<p class="meta">Regenerate with <code>python app/dashboard.py</code>. Sources: settings.yaml,
+data/hopsworks_sync_state.json, data/*_status.json, data/ledger/forecast_ledger.db, data/raw/*.csv.</p>
+</body></html>

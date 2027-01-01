@@ -38,10 +38,13 @@ jobs:
           NOTIFY_WEBHOOK_URL: ${{ secrets.NOTIFY_WEBHOOK_URL }}
           LOG_LEVEL: INFO
         run: python -m agentweather.pipelines.agent_pipeline --trigger hourly
-      - name: Commit ledger
+      - name: Regenerate dashboard
+        if: always()   # dashboard must reflect the latest run even on agent failure
+        run: python app/dashboard.py
+      - name: Commit ledger and dashboard
         if: always()   # keep execution history even when an agent fails
         run: |
           git config user.name "agentweather-bot"
           git config user.email "agentweather-bot@users.noreply.github.com"
-          git add data/ledger/forecast_ledger.db || true
-          git diff --cached --quiet || (git commit -m "chore: update forecast ledger" && git pull --rebase && git push)
+          git add data/ledger/forecast_ledger.db app/index.html || true
+          git diff --cached --quiet || (git commit -m "chore: update forecast ledger and dashboard" && git pull --rebase && git push)
