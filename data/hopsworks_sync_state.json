@@ -24,16 +24,16 @@
   }
  },
  "meta": {
-  "last_probe_utc": "2027-01-01T20:28:15.113552+00:00",
+  "last_probe_utc": "2027-01-02T07:04:45.104527+00:00",
   "hopsworks_available": true,
   "probe_detail": "connected, 4 feature group(s) visible",
   "pending_rows": {
-   "openweather_weather": 107,
-   "openmeteo_weather": 17928,
-   "openweather_air": 1063,
-   "openaq_air": 23121
+   "openweather_weather": 109,
+   "openmeteo_weather": 17952,
+   "openweather_air": 1076,
+   "openaq_air": 23132
   },
-  "last_run_utc": "2027-01-01T20:28:31.889023+00:00",
+  "last_run_utc": "2027-01-02T07:05:00.370843+00:00",
   "last_run_uploaded": 0,
   "last_run_failures": 23
  }
